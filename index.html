@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Tarihselyazı.com</title>
+<style>
+    body {
+        font-family: "Segoe UI", Arial, sans-serif;
+        background: #fff5f5;
+        color: #330000;
+        margin: 0;
+        padding: 20px;
+    }
+
+    h1 {
+        text-align: center;
+        color: #b30000;
+        text-shadow: 1px 1px 3px #ffcccc;
+    }
+
+    button {
+        background: #b30000;
+        color: white;
+        border: none;
+        padding: 10px 18px;
+        border-radius: 8px;
+        cursor: pointer;
+        margin: 5px 0;
+        transition: 0.2s;
+    }
+
+    button:hover {
+        background: #e60000;
+    }
+
+    textarea {
+        width: 100%;
+        height: 200px;
+        border: 1px solid #b30000;
+        border-radius: 6px;
+        padding: 10px;
+        resize: vertical;
+        background: #fff;
+    }
+
+    input[type="text"], input[type="password"] {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #b30000;
+        border-radius: 6px;
+    }
+
+    .post {
+        border-left: 6px solid #b30000;
+        background: white;
+        padding: 15px;
+        margin: 15px 0;
+        box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+
+    .post h3 {
+        color: #b30000;
+    }
+
+    img {
+        max-width: 100%;
+        border-radius: 10px;
+        margin: 10px 0;
+        display: block;
+    }
+
+    #reader, #writer, #posts, #loginBox {
+        display: none;
+    }
+
+    .container {
+        max-width: 800px;
+        margin: auto;
+    }
+
+    hr {
+        border: none;
+        border-top: 2px solid #ff9999;
+        margin: 20px 0;
+    }
+</style>
+</head>
+<body>
+<div class="container">
+
+<h1>Tarihselyazı.com</h1>
+
+<div style="text-align:center;">
+    <button onclick="showPosts()">📚 Yazıları Gör</button>
+    <button onclick="showLogin()">🔐 Yönetici Girişi</button>
+</div>
+
+<hr>
+
+<!-- Yönetici giriş ekranı -->
+<div id="loginBox">
+    <h2>Yönetici Girişi</h2>
+    <input type="password" id="adminPass" placeholder="Şifreyi girin">
+    <br><br>
+    <button onclick="adminLogin()">Giriş Yap</button>
+    <button onclick="hideAll()">Kapat</button>
+</div>
+
+<!-- Yazı Ekleme Bölümü -->
+<div id="writer">
+    <h2>Yeni Yazı</h2>
+    <input type="text" id="title" placeholder="Yazı başlığı"><br><br>
+    <textarea id="content" placeholder="Yazını buraya yaz..."></textarea><br>
+    <input type="file" id="imageInput" accept="image/*"><br><br>
+    <button onclick="addImage()">🖼️ Fotoğrafı Yazıya Ekle</button><br><br>
+    <button onclick="savePost()">💾 Kaydet</button>
+    <button onclick="hideAll()">⬅️ Kapat</button>
+</div>
+
+<!-- Yazı Listesi -->
+<div id="posts"></div>
+
+<!-- Yazı Okuma Sayfası -->
+<div id="reader"></div>
+
+</div>
+
+<script>
+const ADMIN_PASSWORD = "1234"; // Şifre burada, değiştirebilirsin
+
+function hideAll() {
+    document.getElementById("writer").style.display = "none";
+    document.getElementById("loginBox").style.display = "none";
+    document.getElementById("reader").style.display = "none";
+    document.getElementById("posts").style.display = "none";
+}
+
+function showLogin() {
+    hideAll();
+    document.getElementById("loginBox").style.display = "block";
+}
+
+function adminLogin() {
+    const pass = document.getElementById("adminPass").value;
+    if (pass === ADMIN_PASSWORD) {
+        alert("Giriş başarılı!");
+        hideAll();
+        document.getElementById("writer").style.display = "block";
+    } else {
+        alert("Hatalı şifre!");
+    }
+}
+
+function showWriter() {
+    hideAll();
+    document.getElementById("writer").style.display = "block";
+}
+
+function showPosts() {
+    hideAll();
+    const posts = JSON.parse(localStorage.getItem("posts") || "[]");
+    let html = "<h2>Yazılar</h2>";
+
+    if (posts.length === 0) {
+        html += "<p>Henüz yazı yok.</p>";
+    }
+
+    posts.forEach((p, i) => {
+        html += `
+            <div class="post">
+                <h3>${p.title}</h3>
+                <button onclick="readPost(${i})">Oku</button>
+            </div>
+        `;
+    });
+
+    document.getElementById("posts").innerHTML = html;
+    document.getElementById("posts").style.display = "block";
+}
+
+function addImage() {
+    const file = document.getElementById("imageInput").files[0];
+    if (!file) return alert("Fotoğraf seç!");
+    const reader = new FileReader();
+
+    reader.onload = function(e) {
+        const base64 = e.target.result;
+        const textarea = document.getElementById("content");
+        textarea.value += `\n<img src="${base64}">\n`;
+    };
+
+    reader.readAsDataURL(file);
+}
+
+function savePost() {
+    const title = document.getElementById("title").value.trim();
+    const content = document.getElementById("content").value.trim();
+
+    if (!title || !content) return alert("Başlık ve yazı boş olamaz!");
+
+    const posts = JSON.parse(localStorage.getItem("posts") || "[]");
+    posts.push({ title, content });
+    localStorage.setItem("posts", JSON.stringify(posts));
+
+    alert("Yazı kaydedildi!");
+    document.getElementById("title").value = "";
+    document.getElementById("content").value = "";
+    showPosts();
+}
+
+function readPost(i) {
+    hideAll();
+
+    const posts = JSON.parse(localStorage.getItem("posts") || "[]");
+    const p = posts[i];
+
+    const html = `
+        <div class="post">
+            <h2>${p.title}</h2>
+            <div>${p.content}</div>
+            <button onclick="showPosts()">⬅️ Geri Dön</button>
+        </div>
+    `;
+
+    document.getElementById("reader").innerHTML = html;
+    document.getElementById("reader").style.display = "block";
+}
+</script>
+
+</body>
+</html><!DOCTYPE html>
+<html>
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title></title>
+</head>
+
+<body>
+  
+</body>
+
+</html>
